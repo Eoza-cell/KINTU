@@ -68,3 +68,13 @@ CREATE TABLE IF NOT EXISTS message_receipts (
 CREATE INDEX IF NOT EXISTS idx_world_events_created ON world_events(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_notebook_pages_notebook ON notebook_pages(notebook_id, page_number);
 CREATE INDEX IF NOT EXISTS idx_inventory_player ON inventory_items(player_id);
+
+
+CREATE TABLE IF NOT EXISTS player_conversation_messages (
+  id BIGSERIAL PRIMARY KEY,
+  player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('user','assistant')),
+  content TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_player_conversation_recent ON player_conversation_messages(player_id, created_at DESC);
