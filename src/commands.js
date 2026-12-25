@@ -1,5 +1,6 @@
 const { getOrCreatePlayer, getPlayerProfile, getInventory, updateCharacter } = require('./services/player');
 const { writePage, listPages } = require('./services/notebook');
+const { generatePlayerReply } = require('./services/ai');
 
 const HELP = `📓 *KINTU — LES CHRONIQUES DE L’OMBRE*
 
@@ -81,7 +82,10 @@ async function handleMessage(sock, message) {
       return sock.sendMessage(jid, { text: `📓 *DERNIÈRES PAGES*\n\n${text}` });
     }
 
-    return sock.sendMessage(jid, { text: 'Commande inconnue. Envoie /aide.' });
+    if (command.startsWith('/')) return sock.sendMessage(jid, { text: 'Commande inconnue. Envoie /aide.' });
+
+    const reply = await generatePlayerReply(player, input);
+    return sock.sendMessage(jid, { text: reply });
   } catch (error) {
     console.error('[COMMAND]', error);
     return sock.sendMessage(jid, { text: `Une erreur est survenue : ${error.message}` });
