@@ -48,6 +48,17 @@ Au premier lancement, scanner le QR affiché dans le terminal avec WhatsApp > Ap
 
 Le premier prototype crée un cahier de départ. Le texte est conservé en base et dessiné en SVG puis converti en PNG avec Sharp : l'image ne demande pas à un générateur d'inventer les mots.
 
+## Intelligence artificielle — NVIDIA Nemotron
+
+Le moteur narratif utilise NVIDIA NIM via le SDK OpenAI compatible :
+- modèle par défaut : `nvidia/nemotron-3.5-lightning-30b-a3b` ;
+- endpoint : `https://integrate.api.nvidia.com/v1` ;
+- variable secrète obligatoire : `NVIDIA_API_KEY` ;
+- streaming activé ; le raisonnement interne n'est pas transmis aux joueurs ;
+- historique récent des conversations conservé dans PostgreSQL.
+
+Configurer `NVIDIA_API_KEY` dans les variables d'environnement Render. Ne jamais placer la clé dans le dépôt. Le service peut démarrer sans clé, mais les messages RP libres ne pourront pas être générés avant sa configuration.
+
 ## Déploiement
 
 Sur Render, utiliser un service Web ou Background Worker avec Node 24, une base PostgreSQL et un disque persistant monté pour `AUTH_DIR`. Ne pas lancer plusieurs instances du même compte WhatsApp avec le même dossier de session.
