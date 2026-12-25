@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS characters (
   player_id BIGINT NOT NULL UNIQUE REFERENCES players(id) ON DELETE CASCADE,
   full_name TEXT,
   age INTEGER CHECK (age IS NULL OR age BETWEEN 13 AND 110),
-  country_code TEXT,
+  country_name TEXT,
   city TEXT,
   occupation TEXT,
   biography TEXT,
