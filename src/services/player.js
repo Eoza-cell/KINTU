@@ -45,7 +45,7 @@ async function getOrCreatePlayer(jid, pushName = null) {
 
 async function getPlayerProfile(jid) {
   const result = await db.query(
-    `SELECT p.id, p.display_name, p.created_at, c.full_name, c.age, c.country_code,
+    `SELECT p.id, p.display_name, p.created_at, c.full_name, c.age, c.country_name,
             c.city, c.occupation, c.biography
      FROM players p LEFT JOIN characters c ON c.player_id = p.id
      WHERE p.whatsapp_jid = $1`,
@@ -65,4 +65,18 @@ async function getInventory(jid) {
   return result.rows;
 }
 
-module.exports = { getOrCreatePlayer, getPlayerProfile, getInventory };
+
+async function updateCharacter(jid, { fullName, age, countryName, city, occupation }) {
+  const result = await db.query(
+    `UPDATE characters c
+     SET full_name = $2, age = $3, country_name = $4, city = $5,
+         occupation = $6, updated_at = NOW()
+     FROM players p
+     WHERE c.player_id = p.id AND p.whatsapp_jid = $1
+     RETURNING c.*`,
+    [jid, fullName, age, countryName, city, occupation]
+  );
+  return result.rows[0] || null;
+}
+
+module.exports = { getOrCreatePlayer, getPlayerProfile, getInventory, updateCharacter };
