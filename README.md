@@ -5,7 +5,7 @@ Bot WhatsApp multijoueur pour une simulation sociale et un thriller réaliste en
 ## État du projet
 
 Cette première fondation fournit :
-- connexion WhatsApp via Baileys (liaison par QR code) ;
+- connexion WhatsApp via Baileys (liaison par code numérique) ;
 - PostgreSQL comme source persistante commune ;
 - création de profil et inventaire de départ ;
 - cahiers personnels, pages sauvegardées et illustration PNG ;
@@ -35,7 +35,7 @@ psql "$DATABASE_URL" -f db/schema.sql
 npm start
 ```
 
-Au premier lancement, scanner le QR affiché dans le terminal avec WhatsApp > Appareils connectés. Ne jamais publier le dossier `auth/` ni son contenu.
+Au premier lancement, KINTU affiche un code de liaison dans les logs. Sur le téléphone associé au compte : WhatsApp > Appareils connectés > Connecter un appareil > Connecter avec un numéro de téléphone, puis saisir le code. Le numéro doit être fourni dans `WHATSAPP_PHONE_NUMBER` au format international, chiffres uniquement, sans signe + ni espaces (ex. indicatif pays suivi du numéro). Ne partage jamais le code de liaison ni le dossier `auth/`.
 
 ## Commandes
 
@@ -61,12 +61,13 @@ Configurer `NVIDIA_API_KEY` dans les variables d'environnement Render. Ne jamais
 
 ## Déploiement
 
-Sur Render, utiliser un service Web ou Background Worker avec Node 24, une base PostgreSQL et un disque persistant monté pour `AUTH_DIR`. Ne pas lancer plusieurs instances du même compte WhatsApp avec le même dossier de session.
+Sur Render, utiliser un Background Worker avec Node 24, une base PostgreSQL et un disque persistant monté pour `AUTH_DIR`. Ne pas lancer plusieurs instances du même compte WhatsApp avec le même dossier de session.
 
 Variables requises :
 - `DATABASE_URL`
 - `AUTH_DIR` (par défaut `./auth`)
-- `BOT_NAME` (par défaut `KINTU`)
+- `WHATSAPP_PHONE_NUMBER` (format international, chiffres uniquement)
+- `NVIDIA_API_KEY` pour activer les réponses IA
 
 ## Architecture
 
@@ -85,7 +86,7 @@ Variables requises :
 3. Les faits, témoignages, indices et hypothèses doivent rester distincts.
 4. Les événements importants sont persistés et horodatés.
 5. Les documents générés sont des accessoires fictifs clairement identifiés, jamais des reproductions utilisables de pièces officielles.
-6. Aucun secret, QR de session ou mot de passe ne doit être commité.
+6. Aucun secret, code de liaison, identifiant de session ou mot de passe ne doit être commité.
 
 ## Sécurité et limites
 
