@@ -1,0 +1,76 @@
+const { getOrCreatePlayer, getPlayerProfile, getInventory } = require('./services/player');
+const { writePage, listPages } = require('./services/notebook');
+
+const HELP = `📓 *KINTU — LES CHRONIQUES DE L’OMBRE*
+
+/start — commencer et créer ton personnage
+/profil — consulter ton profil
+/inventaire — voir tes objets
+/cahier — relire les dernières pages
+/ecrire ton texte — écrire dans ton cahier et recevoir la page illustrée
+/aide — afficher cette aide
+
+Le monde est partagé. Tes informations privées restent personnelles.`;
+
+async function handleMessage(sock, message) {
+  const key = message.key || {};
+  if (!key.remoteJid || key.fromMe || key.remoteJid.endsWith('@g.us') || key.remoteJid === 'status@broadcast') return;
+  const jid = key.remoteJid;
+  const body = message.message?.conversation
+    || message.message?.extendedTextMessage?.text
+    || message.message?.imageMessage?.caption
+    || '';
+  const input = body.trim();
+  if (!input.startsWith('/')) return;
+
+  const [command, ...parts] = input.split(/\s+/);
+  const arg = parts.join(' ');
+
+  try {
+    if (command === '/start') {
+      await getOrCreatePlayer(jid, message.pushName || null);
+      return sock.sendMessage(jid, { text: 'Bienvenue dans *KINTU — LES CHRONIQUES DE L’OMBRE*. Ton identité de joueur est créée et un cahier personnel a été ajouté à ton inventaire.\n\nPour continuer, utilise /aide. La création détaillée de ton personnage arrive dans le prochain module.' });
+    }
+
+    const player = await getPlayerProfile(jid);
+    if (!player) return sock.sendMessage(jid, { text: 'Tu n’es pas encore inscrit. Envoie /start pour commencer.' });
+
+    if (command === '/aide') return sock.sendMessage(jid, { text: HELP });
+
+    if (command === '/profil') {
+      const name = player.full_name || player.display_name || 'Personnage à créer';
+      return sock.sendMessage(jid, { text: `👤 *TON PROFIL*\nNom : ${name}\nPays : ${player.country_code || 'Non choisi'}\nVille : ${player.city || 'Non choisie'}\nProfession : ${player.occupation || 'Non définie'}` });
+    }
+
+    if (command === '/inventaire') {
+      const items = await getInventory(jid);
+      const lines = items.map((item) => `• ${item.label} × ${item.quantity}`);
+      return sock.sendMessage(jid, { text: `🎒 *INVENTAIRE*\n\n${lines.join('\n') || 'Ton inventaire est vide.'}` });
+    }
+
+    if (command === '/ecrire') {
+      if (!arg) return sock.sendMessage(jid, { text: 'Utilisation : /ecrire Le rendez-vous est vendredi à 15h.' });
+      const result = await writePage(jid, arg);
+      await sock.sendMessage(jid, {
+        image: result.image,
+        mimetype: 'image/png',
+        caption: `📓 *Ton cahier — page ${result.page.page_number}*\nTexte enregistré fidèlement.`
+      });
+      return;
+    }
+
+    if (command === '/cahier') {
+      const pages = await listPages(jid);
+      if (!pages.length) return sock.sendMessage(jid, { text: 'Ton cahier est encore vierge. Utilise /ecrire suivi de ton texte.' });
+      const text = pages.reverse().map((p) => `*Page ${p.page_number}*\n${p.exact_text}`).join('\n\n');
+      return sock.sendMessage(jid, { text: `📓 *DERNIÈRES PAGES*\n\n${text}` });
+    }
+
+    return sock.sendMessage(jid, { text: 'Commande inconnue. Envoie /aide.' });
+  } catch (error) {
+    console.error('[COMMAND]', error);
+    return sock.sendMessage(jid, { text: `Une erreur est survenue : ${error.message}` });
+  }
+}
+
+module.exports = { handleMessage };
