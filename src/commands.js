@@ -1,10 +1,10 @@
-const { getOrCreatePlayer, getPlayerProfile, getInventory } = require('./services/player');
+const { getOrCreatePlayer, getPlayerProfile, getInventory, updateCharacter } = require('./services/player');
 const { writePage, listPages } = require('./services/notebook');
 
 const HELP = `📓 *KINTU — LES CHRONIQUES DE L’OMBRE*
 
 /start — commencer et créer ton personnage
-/profil — consulter ton profil
+/personnage Nom | âge | pays | ville | profession — créer ou modifier ton personnage\n/profil — consulter ton profil
 /inventaire — voir tes objets
 /cahier — relire les dernières pages
 /ecrire ton texte — écrire dans ton cahier et recevoir la page illustrée
@@ -37,9 +37,24 @@ async function handleMessage(sock, message) {
 
     if (command === '/aide') return sock.sendMessage(jid, { text: HELP });
 
+    if (command === '/personnage') {
+      const fields = arg.split('|').map((value) => value.trim());
+      if (fields.length !== 5 || fields.some((value) => !value)) {
+        return sock.sendMessage(jid, { text: 'Format : /personnage Nom complet | âge | pays | ville | profession\nExemple : /personnage Awa Traoré | 19 | Burkina Faso | Ouagadougou | Étudiante' });
+      }
+      const age = Number(fields[1]);
+      if (!Number.isInteger(age) || age < 13 || age > 110) {
+        return sock.sendMessage(jid, { text: 'L’âge doit être un nombre entier compris entre 13 et 110.' });
+      }
+      const updated = await updateCharacter(jid, { fullName: fields[0], age, countryName: fields[2], city: fields[3], occupation: fields[4] });
+      if (!updated) return sock.sendMessage(jid, { text: 'Profil introuvable. Envoie /start.' });
+      return sock.sendMessage(jid, { text: '✅ Personnage enregistré.\nNom : ' + updated.full_name + '\nÂge : ' + updated.age + '\nPays : ' + updated.country_name + '\nVille : ' + updated.city + '\nActivité : ' + updated.occupation });
+    }
+
+
     if (command === '/profil') {
       const name = player.full_name || player.display_name || 'Personnage à créer';
-      return sock.sendMessage(jid, { text: `👤 *TON PROFIL*\nNom : ${name}\nPays : ${player.country_code || 'Non choisi'}\nVille : ${player.city || 'Non choisie'}\nProfession : ${player.occupation || 'Non définie'}` });
+      return sock.sendMessage(jid, { text: `👤 *TON PROFIL*\nNom : ${name}\nPays : ${player.country_name || 'Non choisi'}\nVille : ${player.city || 'Non choisie'}\nProfession : ${player.occupation || 'Non définie'}` });
     }
 
     if (command === '/inventaire') {
