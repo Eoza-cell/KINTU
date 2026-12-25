@@ -12,9 +12,12 @@ function wrapText(text, maxChars = 43) {
     if (!paragraph) { lines.push(''); continue; }
     let line = '';
     for (const word of paragraph.split(/\s+/)) {
-      if (!line) line = word;
-      else if ((line + ' ' + word).length <= maxChars) line += ' ' + word;
-      else { lines.push(line); line = word; }
+      const chunks = word.match(new RegExp(`.{1,${maxChars}}`, 'g')) || [''];
+      for (const chunk of chunks) {
+        if (!line) line = chunk;
+        else if ((line + ' ' + chunk).length <= maxChars) line += ' ' + chunk;
+        else { lines.push(line); line = chunk; }
+      }
     }
     if (line) lines.push(line);
   }
@@ -24,7 +27,10 @@ function wrapText(text, maxChars = 43) {
 async function renderNotebookPage(text, pageNumber = 1) {
   const width = 1000;
   const height = 1414;
-  const lines = wrapText(text).slice(0, 31);
+  const lines = wrapText(text);
+  if (lines.length > 31) {
+    throw new Error('Cette page est trop longue pour être illustrée sans couper le texte. Fais plusieurs pages avec /ecrire.');
+  }
   const textSvg = lines.map((line, index) =>
     `<text x="150" y="${235 + index * 34}" class="hand">${escapeXml(line)}</text>`
   ).join('');
