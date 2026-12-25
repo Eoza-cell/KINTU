@@ -1,0 +1,85 @@
+# KINTU — LES CHRONIQUES DE L'OMBRE
+
+Bot WhatsApp multijoueur pour une simulation sociale et un thriller réaliste en Afrique contemporaine.
+
+## État du projet
+
+Cette première fondation fournit :
+- connexion WhatsApp via Baileys (liaison par QR code) ;
+- PostgreSQL comme source persistante commune ;
+- création de profil et inventaire de départ ;
+- cahiers personnels, pages sauvegardées et illustration PNG ;
+- commandes WhatsApp simples ;
+- séparation des données par joueur et journalisation des événements.
+
+Les systèmes avancés (simulation temporelle, PNJ autonomes, économie, administration par pays, enquêtes et confidentialité avancée) sont prévus dans l'architecture, mais ne sont pas déclarés terminés.
+
+## Prérequis
+
+- Node.js 24+
+- PostgreSQL 15+
+- Un numéro WhatsApp dédié au bot, recommandé
+- Un stockage persistant pour le dossier de session WhatsApp
+
+## Installation
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Renseigner les variables dans `.env`, puis créer les tables :
+
+```bash
+psql "$DATABASE_URL" -f db/schema.sql
+npm start
+```
+
+Au premier lancement, scanner le QR affiché dans le terminal avec WhatsApp > Appareils connectés. Ne jamais publier le dossier `auth/` ni son contenu.
+
+## Commandes
+
+- `/start` — créer son profil
+- `/profil` — afficher son personnage
+- `/inventaire` — voir ses objets
+- `/cahier` — afficher le cahier et ses pages
+- `/ecrire texte à inscrire` — écrire dans le cahier et recevoir une illustration PNG fidèle au texte
+- `/aide` — afficher les commandes
+
+Le premier prototype crée un cahier de départ. Le texte est conservé en base et dessiné en SVG puis converti en PNG avec Sharp : l'image ne demande pas à un générateur d'inventer les mots.
+
+## Déploiement
+
+Sur Render, utiliser un service Web ou Background Worker avec Node 24, une base PostgreSQL et un disque persistant monté pour `AUTH_DIR`. Ne pas lancer plusieurs instances du même compte WhatsApp avec le même dossier de session.
+
+Variables requises :
+- `DATABASE_URL`
+- `AUTH_DIR` (par défaut `./auth`)
+- `BOT_NAME` (par défaut `KINTU`)
+
+## Architecture
+
+- `src/index.js` : démarrage
+- `src/whatsapp.js` : connexion WhatsApp
+- `src/commands.js` : commandes du joueur
+- `src/db.js` : accès PostgreSQL
+- `src/services/player.js` : identité et inventaire
+- `src/services/notebook.js` : cahier et pages
+- `src/services/notebook-renderer.js` : rendu exact des pages
+
+## Principes de conception
+
+1. Le monde est partagé, mais les données privées d'un joueur restent privées.
+2. Un PNJ ne connaît que les informations auxquelles il a accès.
+3. Les faits, témoignages, indices et hypothèses doivent rester distincts.
+4. Les événements importants sont persistés et horodatés.
+5. Les documents générés sont des accessoires fictifs clairement identifiés, jamais des reproductions utilisables de pièces officielles.
+6. Aucun secret, QR de session ou mot de passe ne doit être commité.
+
+## Sécurité et limites
+
+Ce dépôt est un socle de développement, pas encore un service prêt pour une ouverture publique. Avant toute partie publique : configurer sauvegardes PostgreSQL, modération, consentement des joueurs, limites anti-spam, contrôle d'accès, politique de conservation des données et tests multi-joueurs.
+
+## Licence
+
+À définir par le propriétaire du projet.
