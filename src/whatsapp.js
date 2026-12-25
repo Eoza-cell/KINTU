@@ -1,11 +1,16 @@
-const makeWASocket = require('@whiskeysockets/baileys').default;
-const { useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const { handleMessage } = require('./commands');
 
 async function startWhatsApp() {
+  // Baileys 7.x is ESM-only: load it dynamically while KINTU remains CommonJS.
+  const {
+    default: makeWASocket,
+    useMultiFileAuthState,
+    DisconnectReason
+  } = await import('@whiskeysockets/baileys');
+
   const authDir = process.env.AUTH_DIR || './auth';
-  const phoneNumber = (process.env.WHATSAPP_PHONE_NUMBER || '').replace(/\D/g, '');
+  const phoneNumber = (process.env.WHATSAPP_PHONE_NUMBER || '').replace(/\\D/g, '');
 
   if (!phoneNumber) {
     throw new Error('[KINTU] WHATSAPP_PHONE_NUMBER manquant. Ajoute le numéro WhatsApp au format international, chiffres uniquement.');
@@ -33,10 +38,11 @@ async function startWhatsApp() {
       pairingCodeRequested = true;
       setTimeout(async () => {
         try {
+          // In Baileys 7.2+, this waits for WhatsApp's response and rejects refused requests.
           const code = await sock.requestPairingCode(phoneNumber);
-          console.log('\n[KINTU] CODE DE LIAISON WHATSAPP : ' + code);
+          console.log('\\n[KINTU] CODE DE LIAISON WHATSAPP : ' + code);
           console.log('[KINTU] WhatsApp > Appareils connectés > Connecter un appareil > Connecter avec un numéro de téléphone.');
-          console.log('[KINTU] Saisis ce code dans WhatsApp. Ne le partage avec personne.\n');
+          console.log('[KINTU] Saisis ce code dans WhatsApp. Ne le partage avec personne.\\n');
         } catch (error) {
           pairingCodeRequested = false;
           console.error('[KINTU] Impossible de générer le code de liaison :', error?.message || error);
