@@ -19,6 +19,8 @@ services:
           property: connectionString
       - key: AUTH_DIR
         value: /var/data/auth
+      - key: WHATSAPP_PHONE_NUMBER
+        sync: false
       - key: NVIDIA_API_KEY
         sync: false
       - key: NVIDIA_MODEL
