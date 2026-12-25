@@ -1,43 +1,72 @@
 const makeWASocket = require('@whiskeysockets/baileys').default;
 const { useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
 const pino = require('pino');
-const qrcode = require('qrcode-terminal');
 const { handleMessage } = require('./commands');
 
 async function startWhatsApp() {
   const authDir = process.env.AUTH_DIR || './auth';
+  const phoneNumber = (process.env.WHATSAPP_PHONE_NUMBER || '').replace(/\D/g, '');
+
+  if (!phoneNumber) {
+    throw new Error('[KINTU] WHATSAPP_PHONE_NUMBER manquant. Ajoute le numéro WhatsApp au format international, chiffres uniquement.');
+  }
+  if (phoneNumber.length < 8 || phoneNumber.length > 15) {
+    throw new Error('[KINTU] WHATSAPP_PHONE_NUMBER invalide. Utilise le format international sans + ni espaces.');
+  }
+
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
   const sock = makeWASocket({
     auth: state,
     logger: pino({ level: process.env.LOG_LEVEL || 'info' }),
-    printQRInTerminal: false,
     browser: ['KINTU', 'Chrome', '1.0.0'],
     markOnlineOnConnect: false,
     syncFullHistory: false
   });
 
+  let pairingCodeRequested = false;
   sock.ev.on('creds.update', saveCreds);
+
   sock.ev.on('connection.update', (update) => {
-    const { connection, lastDisconnect, qr } = update;
-    if (qr) {
-      console.log('\n[KINTU] Scanne ce QR avec WhatsApp > Appareils connectés :');
-      qrcode.generate(qr, { small: true });
+    const { connection, lastDisconnect } = update;
+
+    if (!state.creds.registered && !pairingCodeRequested && connection !== 'close') {
+      pairingCodeRequested = true;
+      setTimeout(async () => {
+        try {
+          const code = await sock.requestPairingCode(phoneNumber);
+          console.log('\n[KINTU] CODE DE LIAISON WHATSAPP : ' + code);
+          console.log('[KINTU] WhatsApp > Appareils connectés > Connecter un appareil > Connecter avec un numéro de téléphone.');
+          console.log('[KINTU] Saisis ce code dans WhatsApp. Ne le partage avec personne.\n');
+        } catch (error) {
+          pairingCodeRequested = false;
+          console.error('[KINTU] Impossible de générer le code de liaison :', error?.message || error);
+        }
+      }, 1500);
     }
+
     if (connection === 'open') console.log('[KINTU] WhatsApp connecté.');
     if (connection === 'close') {
       const status = lastDisconnect?.error?.output?.statusCode;
       if (status !== DisconnectReason.loggedOut) {
         console.log('[KINTU] Connexion interrompue. Reconnexion…');
-        setTimeout(() => startWhatsApp().catch(console.error), 3000);
+        setTimeout(() => startWhatsApp().catch((error) => {
+          console.error('[KINTU] Reconnexion impossible :', error.message);
+        }), 5000);
       } else {
-        console.error('[KINTU] Session déconnectée. Supprime le dossier de session uniquement si tu veux relier le compte.');
+        console.error('[KINTU] Session déconnectée. Vérifie le compte et le dossier de session avant de relancer la liaison.');
       }
     }
   });
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
-    for (const message of messages) await handleMessage(sock, message);
+    for (const message of messages) {
+      try {
+        await handleMessage(sock, message);
+      } catch (error) {
+        console.error('[KINTU] Erreur de traitement du message :', error);
+      }
+    }
   });
 
   return sock;
